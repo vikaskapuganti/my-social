@@ -504,7 +504,7 @@ function renderDashboard() {
 
   const overdue = Calc.overdue();
   const upcoming = Calc.upcoming(7);
-  const months = Calc.postedByMonth(3);
+  const months = Calc.postedByMonth().reverse(); // newest first
 
   return `
     <div class="page-head">
@@ -534,10 +534,10 @@ function renderDashboard() {
       </div>
       <div>
         <h2>Posted per month</h2>
-        <div class="table-wrap"><table>
+        <div class="table-wrap" style="max-height:440px;overflow-y:auto"><table>
           <thead><tr><th>Month</th>${Store.data.clients.map(c => `<th><span class="full">${escapeHtml(c.name)}</span><span class="short">${escapeHtml(c.name.split(' ')[0])}</span></th>`).join('')}<th>Total</th></tr></thead>
           <tbody>
-            ${months.map(m => `<tr><td>${monthLabel(m.month).replace(/ \d{4}$/, '')}</td>${Store.data.clients.map(c => `<td>${m.byClient[c.id] || 0}</td>`).join('')}<td><strong>${m.total}</strong></td></tr>`).join('')}
+            ${months.map(m => `<tr><td>${monthLabel(m.month)}</td>${Store.data.clients.map(c => `<td>${m.byClient[c.id] || 0}</td>`).join('')}<td><strong>${m.total}</strong></td></tr>`).join('')}
           </tbody>
         </table></div>
       </div>
@@ -1629,10 +1629,10 @@ function renderClientDetail() {
   const monthPosted = posted.filter(x => (x.postedDate || '').startsWith(month));
   const firstDate = posted.length ? posted[posted.length - 1].postedDate : '';
 
-  // Last 8 weeks, newest first
+  // Every week since the first post, newest first
   const weeks = [];
-  for (let i = 0; i < 8; i++) {
-    const start = addDays(startOfWeek(today), -7 * i);
+  const firstWeek = startOfWeek(firstDate || today);
+  for (let start = startOfWeek(today); start >= firstWeek; start = addDays(start, -7)) {
     const p = Calc.weekProgress(c.id, start);
     weeks.push({ start, reels: p.reel.posted, posts: p.post.posted, before: !firstDate || addDays(start, 6) < firstDate });
   }
@@ -1710,16 +1710,16 @@ function renderClientDetail() {
 
     <div class="two-col" style="margin-bottom:24px">
       <div>
-        <h2>Last 8 weeks</h2>
-        <div class="table-wrap"><table>
+        <h2>Week by week</h2>
+        <div class="table-wrap" style="max-height:440px;overflow-y:auto"><table>
           <thead><tr><th>Week starting</th><th>Reels</th><th>Posts</th></tr></thead>
-          <tbody>${weeks.map(w => `<tr><td>${shortDate(w.start)}</td>${w.before ? '<td class="hint">-</td><td class="hint">-</td>' : cell(w.reels, c.reelsPerWeek) + cell(w.posts, c.postsPerWeek)}</tr>`).join('')}</tbody>
+          <tbody>${weeks.map(w => `<tr><td>${prettyDate(w.start)}</td>${w.before ? '<td class="hint">-</td><td class="hint">-</td>' : cell(w.reels, c.reelsPerWeek) + cell(w.posts, c.postsPerWeek)}</tr>`).join('')}</tbody>
         </table></div>
         <p class="hint" style="margin-top:6px">Green = target met, amber = partly, red = nothing posted.</p>
       </div>
       <div>
         <h2>Month by month</h2>
-        ${monthRows ? `<div class="table-wrap"><table><thead><tr><th>Month</th><th>Reels</th><th>Posts</th><th>Total</th></tr></thead><tbody>${monthRows}</tbody></table></div>` : '<div class="empty">Nothing posted yet.</div>'}
+        ${monthRows ? `<div class="table-wrap" style="max-height:440px;overflow-y:auto"><table><thead><tr><th>Month</th><th>Reels</th><th>Posts</th><th>Total</th></tr></thead><tbody>${monthRows}</tbody></table></div>` : '<div class="empty">Nothing posted yet.</div>'}
         <h2 style="margin-top:24px">Content mix</h2>
         ${catRows ? `<div class="card">${catRows}</div>` : '<div class="empty">No categories yet.</div>'}
       </div>

@@ -575,9 +575,14 @@ const Calc = {
       .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
   },
 
-  // Posted counts per month for the last n months
+  // Posted counts per month for the last n months (no n: every month since the first post)
   postedByMonth(n) {
     const now = new Date();
+    if (!n) {
+      const first = Store.data.items.filter(x => x.stage === 'posted' && x.postedDate).map(x => x.postedDate).sort()[0];
+      const [fy, fm] = (first || todayStr()).split('-').map(Number);
+      n = Math.max(1, (now.getFullYear() - fy) * 12 + (now.getMonth() + 1 - fm) + 1);
+    }
     const months = [];
     for (let i = n - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
